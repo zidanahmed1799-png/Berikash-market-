@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0b0d"><meta name="description" content="Buy, sell and explore auctions on Berikash Market."><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>Berikash Market</title>
-  <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><link rel="stylesheet" href="styles.css">
+  <meta name="theme-color" content="#0b0b0d"><title>Berikash Market</title>
+  <link rel="manifest" href="manifest.json"><link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="topbar">
@@ -37,6 +37,8 @@
       <label><span data-i18n="productName">Product name</span><input required name="name" maxlength="60" placeholder="e.g. Wireless headphones"></label>
       <div class="form-row"><label><span data-i18n="priceUsd">Price (USD)</span><input required name="price" type="number" min="0.01" step="0.01"></label><label><span data-i18n="category">Category</span><select name="category"><option>Electronics</option><option>Fashion</option><option>Home</option><option>Other</option></select></label></div>
       <label><span data-i18n="shortDesc">Short description</span><textarea name="description" maxlength="180" placeholder="Describe the item…"></textarea></label>
+      <label><span>Product photo (JPG, PNG or WebP · max 5 MB)</span><input required name="product_image" id="productImage" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <img id="imagePreview" alt="Selected product photo preview" hidden style="width:100%;max-height:220px;object-fit:contain;border:1px solid #806a3e;margin:8px 0">
       <button class="gold-button" type="submit" data-i18n="publish">Publish listing</button><p class="form-note">Sign in to publish. Listings are saved to the Berikash Market database.</p>
     </form>
   </section>
@@ -64,5 +66,4 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="app.js"></script>
-<script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(err => console.warn("PWA service worker:", err))); }</script>
 </body></html>

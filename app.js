@@ -7,7 +7,7 @@ function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show"
 function renderProducts(){
  const term=$("#search").value.toLowerCase();
  const list=products.filter(p=>(activeCategory==="All"||p.category===activeCategory)&&((p.name||"")+" "+(p.description||"")).toLowerCase().includes(term));
- $("#products").innerHTML=list.length?list.map(p=>`<article class="product"><div class="product-art">${p.icon||"📦"}</div><div class="product-info"><small>${escapeHtml(p.category||"OTHER").toUpperCase()}</small><h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.description||"")}</p><div class="price-row"><span class="price">${escapeHtml(p.currency||"USD")} ${Number(p.price).toFixed(2)}</span><button class="small-button" data-add="${escapeHtml(p.id)}">Add to cart</button></div></div></article>`).join(""):`<p>No active products yet. Sign in as a seller and publish the first listing.</p>`;
+ $("#products").innerHTML=list.length?list.map(p=>`<article class="product"><div class="product-art">${p.image_url?`<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}" loading="lazy">`:(p.icon||"📦")}</div><div class="product-info"><small>${escapeHtml(p.category||"OTHER").toUpperCase()}</small><h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.description||"")}</p><div class="price-row"><span class="price">${escapeHtml(p.currency||"USD")} ${Number(p.price).toFixed(2)}</span><button class="small-button" data-add="${escapeHtml(p.id)}">Add to cart</button></div></div></article>`).join(""):`<p>No active products yet. Sign in as a seller and publish the first listing.</p>`;
  document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{cart.push(String(b.dataset.add));save();updateCart();toast("Added to cart")});
 }
 async function loadSupabaseProducts(client){
@@ -24,6 +24,7 @@ async function loadSupabaseProducts(client){
 }
 function updateCart(){$("#cartCount").textContent=cart.length}
 $("#search").addEventListener("input",renderProducts);
+$("#productImage").addEventListener("change",e=>{const file=e.target.files&&e.target.files[0],preview=$("#imagePreview");if(!file){preview.hidden=true;return}if(file.size>5*1024*1024){e.target.value="";preview.hidden=true;toast("Photo must be 5 MB or smaller.");return}preview.src=URL.createObjectURL(file);preview.hidden=false});
 $("#filters").addEventListener("click",e=>{if(e.target.dataset.cat){activeCategory=e.target.dataset.cat;document.querySelectorAll("#filters button").forEach(b=>b.classList.toggle("active",b===e.target));renderProducts()}});
 $("#sellForm").addEventListener("submit",async e=>{
  e.preventDefault();
@@ -32,13 +33,24 @@ $("#sellForm").addEventListener("submit",async e=>{
  const {data:{session},error:sessionError}=await client.auth.getSession();
  if(sessionError||!session){toast("Please sign in before publishing a product.");$("#authDialog").showModal();return}
  const f=new FormData(e.target);
- const record={seller_id:session.user.id,title:String(f.get("name")||"").trim(),price:Number(f.get("price")),category:String(f.get("category")),description:String(f.get("description")||""),currency:"USD",status:"active"};
+ const imageFile=f.get("product_image");
+ if(!(imageFile instanceof File)||!imageFile.size){toast("Please choose a product photo.");return}
+ if(imageFile.size>5*1024*1024){toast("Photo must be 5 MB or smaller.");return}
+ const allowedTypes=["image/jpeg","image/png","image/webp"];
+ if(!allowedTypes.includes(imageFile.type)){toast("Choose a JPG, PNG or WebP photo.");return}
  const submit=e.target.querySelector('button[type="submit"]');submit.disabled=true;
+ let uploadedPath=null;
  try{
+  const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[imageFile.type];
+  uploadedPath=`${session.user.id}/${crypto.randomUUID()}.${ext}`;
+  const {error:uploadError}=await client.storage.from("product-images").upload(uploadedPath,imageFile,{contentType:imageFile.type,upsert:false});
+  if(uploadError)throw uploadError;
+  const {data:publicData}=client.storage.from("product-images").getPublicUrl(uploadedPath);
+  const record={seller_id:session.user.id,title:String(f.get("name")||"").trim(),price:Number(f.get("price")),category:String(f.get("category")),description:String(f.get("description")||""),currency:"USD",image_url:publicData.publicUrl,status:"active"};
   const {error}=await client.from("products").insert(record);
   if(error)throw error;
-  e.target.reset();await loadSupabaseProducts(client);toast("Product published to Berikash Market.");
- }catch(err){toast("Could not publish: "+(err.message||"Please try again."));console.error("Berikash product publishing:",err)}
+  e.target.reset();const preview=$("#imagePreview");preview.hidden=true;preview.removeAttribute("src");await loadSupabaseProducts(client);toast("Product and photo published.");
+ }catch(err){if(uploadedPath)await client.storage.from("product-images").remove([uploadedPath]).catch(()=>{});toast("Could not publish: "+(err.message||"Please try again."));console.error("Berikash product publishing:",err)}
  finally{submit.disabled=false}
 });
 $("#cartButton").onclick=()=>{$("#cartItems").innerHTML=cart.length?cart.map(id=>{const p=products.find(x=>String(x.id)===String(id));return p?`<p>${escapeHtml(p.name)} — ${escapeHtml(p.currency||"USD")} ${Number(p.price).toFixed(2)}</p>`:""}).join("")||"<p>Your cart items are no longer available.</p>":"<p>Your cart is empty.</p>";$("#cartDialog").showModal()};
