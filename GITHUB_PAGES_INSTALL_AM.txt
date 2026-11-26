@@ -1,0 +1,29 @@
+BERIKASH MARKET — PWA FOR ANDROID
+
+This package is prepared for GitHub Pages. It is not an APK.
+
+PUBLISH FROM A PHONE OR COMPUTER
+1. Sign in to https://github.com/ and create a free account if needed.
+2. Create a NEW repository named berikash-market.
+3. Set visibility to Public, then create the repository.
+4. On the repository page choose Add file > Upload files.
+5. Open this ZIP on your device and upload the CONTENTS of the berikash_work folder (not the outer folder). index.html must be at the repository root.
+6. Commit the uploaded files to the main branch.
+7. Open Settings > Pages.
+8. Under Build and deployment choose Deploy from a branch.
+9. Select Branch: main and Folder: /(root), then Save.
+10. Wait for GitHub Pages to publish. Your address will look like:
+    https://YOUR-GITHUB-USERNAME.github.io/berikash-market/
+
+INSTALL ON ANDROID
+1. Open the published HTTPS address in Google Chrome.
+2. Tap Chrome menu (three dots).
+3. Choose Install app or Add to Home screen.
+4. Confirm. Berikash Market will appear on your phone's home screen.
+
+IMPORTANT
+- Keep index.html, app.js, styles.css, supabase-config.js, manifest.json, sw.js and both icon PNG files in the repository root.
+- Supabase authentication and product data need internet access.
+- The PWA shell can open offline after it has been loaded once, but Supabase-backed sign-in and products require internet.
+- This is not a fully offline marketplace. Payment, live auctions, SMS OTP and product image uploads are not included.
+- Never upload a Supabase service_role key. The browser config must contain only the public publishable/anon key.
